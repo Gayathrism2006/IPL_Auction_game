@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>IPL Auction Game</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to right, #f8f9fa, #e0f7fa);
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+
+    h1, h2, h3 {
+      color: #00695c;
+      text-align: center;
+    }
+
+    label {
+      font-weight: 500;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      max-width: 300px;
+      padding: 10px;
+      margin: 5px 0 15px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+
+    button {
+      background-color: #00796b;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #004d40;
+    }
+
+    #setup, #game, #result {
+      max-width: 600px;
+      margin: 30px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .team-input, .bid-input {
+      margin-bottom: 20px;
+    }
+
+    .bid-input {
+      background-color: #f1f8e9;
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    input:disabled {
+      background-color: #eee;
+      cursor: not-allowed;
+    }
+
+    .team-budget {
+      font-size: 14px;
+      color: #777;
+    }
+
+    .summary-box {
+      background-color: #ffffff;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-left: 6px solid #00796b;
+      border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    ul {
+      padding-left: 20px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    /* Updated Image Style */
+    #player-image {
+      display: block;
+      margin: auto;
+      width: 100%; /* Make image responsive */
+      max-width: 250px; /* Set a max-width for larger screens */
+      height: auto; /* Maintain aspect ratio */
+      object-fit: cover;
+      border-radius: 8px; /* A slight radius for a modern look, but not circular */
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      margin-bottom: 15px;
+    }
+
+    @media (max-width: 600px) {
+      input[type="text"], input[type="number"], button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<h1>🎮 IPL Auction Game</h1>
+
+<div id="setup">
+  <label>👥 Enter number of teams (2-10):</label>
+  <input type="number" id="team-count" min="2" max="10">
+  <button onclick="setupTeams()">Next</button>
+  <div id="team-names" class="hidden"></div>
+</div>
+
+<div id="game" style="display:none">
+  <div class="player-info">
+    <img id="player-image" src="" alt="Player Image">
+    <h2 id="player-name"></h2>
+    <p id="player-detail"></p>
+    <p id="player-min-bid"></p>
+  </div>
+  <div id="bidding-area"></div>
+  <div id="bid-control" class="hidden">
+    <p><strong id="current-team-name"></strong>, place your secret bid:</p>
+    <input type="number" id="team-bid" placeholder="Enter your bid">
+    <button onclick="submitTeamBid()">Submit Bid</button>
+  </div>
+</div>
+
+<div id="result" style="display:none">
+  <h2>📊 Final Auction Results:</h2>
+  <div id="final-results"></div>
+</div>
+
+<script>
+const playerImages = [
+  "https://tse1.mm.bing.net/th?id=OIP.HNpfa-xTYGNBPmAEIcaJcgHaLG&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.HqGuFstBen8BGMarwe3e3QHaEK&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.hnWujhPDxGdtOPsZkyYgswHaHa&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.Skslop1EhTbAoHNQITPlqQHaEH&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.fIWjlnZHP8i3t3jgnAG5_gHaEK&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.7KSr3PxxSCRFT_0XEZFD5AHaD4&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.IZFm092TFKBMR8GfNPIiwAHaFj&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.hZaFA1xXPQLlolB3X-FumgHaFj&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.NOFlGO7uVihFpH-5FM475QHaEK&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.1BhJ5-8HMhq-0DudLGrXjgHaE8&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.2NAMO3fOMzO0Shr2WPU65AHaEK&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.XvvOCQk5y0A4F4YsQ9h6YAAAAA&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.yLOvhZYmpC387uQehXvRWwHaEK&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.B-86o23ae3LNM9MCaLYS6AAAAA&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.lBktmL879chNzIOeYRAZiAHaE8&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.NTKvLqgoSlo4EI2koCshVAHaLI&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.qNTG1Z8Se5WB8fiqsa06WAHaEK&pid=Api&P=0&h=180",
+  "https://tse1.mm.bing.net/th?id=OIP.1YmKSpv9I-R9ErUa2WXsawHaHa&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.7MlGpW38Pv4J7e3PYOy0xAHaEK&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.L6a6ghHqmDZvHnaoGV8aqwHaKu&pid=Api&P=0&h=180",
+  "https://tse1.mm.bing.net/th?id=OIP.NmhB_IY8yA-7J483wwf77wHaHa&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.x7be3e8-FXeGMSbNWWIjBAHaHa&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.PeDKwzIt6tx4aVJbdtVTqgHaHa&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.-5YlDzJhdcGw_0-wphHkMQHaEK&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.S7qSNt7f0vJLSvPFxBMnSQHaEq&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.TMwfMKoIIjvXuo33s4BMMAHaHa&pid=Api&P=0&h=180",
+  "https://tse1.mm.bing.net/th?id=OIP.gjfRL1YVF6w4xfHQ_8cN0wHaEz&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.14P_TVI-JoUVDUYoClSJGwHaHa&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.Xfu63IN7sijpa87C0i2z4AHaHa&pid=Api&P=0&h=180",
+  "https://tse1.mm.bing.net/th?id=OIP.RaxHdUFWVADOFNt9Y9O6gAHaEq&pid=Api&P=0&h=180",
+  "https://tse1.mm.bing.net/th?id=OIP.h2O2y04BMmvM1km3fedZXAHaEK&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.A_oucBva5NIh3Lqso6DRDQHaHa&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.WpVm91V2LetOXvKgzrV-7wHaEK&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.K1AB74Q_qpasXB2PPzSEfQHaFc&pid=Api&P=0&h=180",
+  "https://tse1.mm.bing.net/th?id=OIP.58cVtFLdetblfc1urJ_F7wHaEo&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.DspGRiArz_kfEBdGcBzmNAHaHa&pid=Api&P=0&h=180",
+  "https://tse1.mm.bing.net/th?id=OIP.HdMPLsbh-anYNTVwW0MN_AHaHa&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.MtWGJ0EAwqn2xT6qa_GMqwHaHa&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.X_1JQsaLTtjp8zEDF29PVwHaH8&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.ldVyuqFsBfIkMc5W-F7mywHaEH&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.chABZgygTlLNxUmE7F2uxAHaIL&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.VC5u216KXG0SEhzxa8-RTwHaHa&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.5sNs3RUL3gldqoykWc-9uQHaHa&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.CwHV9aCEwoJWC5UQs4-w3AAAAA&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.rlH6Oi5uQxhltKklk5mirQHaHa&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.Mlcj-t5Clj2uKMalwvD8uwHaEU&pid=Api&P=0&h=180",
+  "https://tse3.mm.bing.net/th?id=OIP.5hTe5WZVgBvy_AOxrj_vIAHaHa&pid=Api&P=0&h=180",
+  "https://tse2.mm.bing.net/th?id=OIP.sP4wOCUcAqCt0d9TxR_oWQHaEK&pid=Api&P=0&h=180",
+  "https://tse1.mm.bing.net/th?id=OIP.Rdeh-qmoCsSEuQAHda1PzQHaDL&pid=Api&P=0&h=180",
+  "https://tse4.mm.bing.net/th?id=OIP.fOw1bUwgvgW87rXSjLgikQHaEK&pid=Api&P=0&h=180"
+];
+
+
+const players = [...Array(50).keys()].map(i => ({
+  name: [
+    "Virat Kohli", "Steve Smith", "Joe Root", "Kane Williamson", "Babar Azam",
+    "Rohit Sharma", "David Warner", "Ben Stokes", "Trent Boult", "Shaheen Afridi",
+    "Jasprit Bumrah", "Pat Cummins", "Jos Buttler", "Tom Latham", "Mohammad Rizwan",
+    "Hardik Pandya", "Mitchell Starc", "Jofra Archer", "Devon Conway", "Imam-ul-Haq",
+    "Shubman Gill", "Glenn Maxwell", "Moeen Ali", "Ish Sodhi", "Shadab Khan",
+    "KL Rahul", "Aaron Finch", "Sam Curran", "Lockie Ferguson", "Fakhar Zaman",
+    "Ravindra Jadeja", "Marcus Stoinis", "Jonny Bairstow", "Jimmy Neesham", "Hasan Ali",
+    "Suryakumar Yadav", "Josh Hazlewood", "Chris Woakes", "Martin Guptill", "Haris Rauf",
+    "Ishan Kishan", "Matthew Wade", "Liam Livingstone", "Tim Southee", "Mohammad Nawaz",
+    "Ruturaj Gaikwad", "Cameron Green", "Adil Rashid", "Finn Allen", "Babar Hamid"
+  ][i],
+  ranking: i + 1,
+  nation: ["India", "Australia", "England", "New Zealand", "Pakistan"][i % 5],
+  image: playerImages[i]
+}));
+
+players.sort(() => Math.random() - 0.5);
+
+const teams = {};
+let teamOrder = [], currentIndex = 0, currentTeamIndex = 0, currentBids = {};
+
+function setupTeams() {
+  const count = parseInt(document.getElementById("team-count").value);
+  if (isNaN(count) || count < 2 || count > 10) return alert("Enter valid number of teams (2-10)");
+
+  const teamDiv = document.getElementById("team-names");
+  teamDiv.innerHTML = "";
+  teamDiv.classList.remove("hidden");
+
+  for (let i = 1; i <= count; i++) {
+    teamDiv.innerHTML += `<div class="team-input">Team ${i} Name: <input type="text" id="team${i}"></div>`;
+  }
+  teamDiv.innerHTML += `<button onclick="startAuction(${count})">Start Auction</button>`;
+}
+
+function startAuction(count) {
+  teamOrder = [];
+  for (let i = 1; i <= count; i++) {
+    const name = document.getElementById(`team${i}`).value.trim();
+    if (!name || teams[name]) return alert("Enter unique and valid team names.");
+    teams[name] = { players: [], budget: 1000000 };
+    teamOrder.push(name);
+  }
+  document.getElementById("setup").style.display = "none";
+  document.getElementById("game").style.display = "block";
+  nextPlayer();
+}
+
+function nextPlayer() {
+  if (currentIndex >= players.length) return showResults();
+
+  currentBids = {};
+  currentTeamIndex = 0;
+
+  const player = players[currentIndex];
+  const minBid = player.ranking <= 25 ? 15000 : 10000;
+
+  document.getElementById("player-image").src = player.image;
+  document.getElementById("player-name").innerText = `🔔 ${player.name}`;
+  document.getElementById("player-detail").innerText = `Rank: ${player.ranking} | Nation: ${player.nation}`;
+  document.getElementById("player-min-bid").innerText = `Minimum Bid: ₹${minBid}`;
+  document.getElementById("bidding-area").innerHTML = "";
+  document.getElementById("bid-control").classList.remove("hidden");
+
+  askNextTeamBid();
+}
+
+function askNextTeamBid() {
+  if (currentTeamIndex >= teamOrder.length) return finalizeBids();
+
+  const team = teamOrder[currentTeamIndex];
+  const t = teams[team];
+  const player = players[currentIndex];
+  const minBid = player.ranking <= 25 ? 15000 : 10000;
+
+  if (t.budget < minBid || t.players.length >= 10) {
+    currentTeamIndex++;
+    askNextTeamBid();
+  } else {
+    document.getElementById("current-team-name").innerText = `${team}`;
+    document.getElementById("team-bid").value = "";
+  }
+}
+
+function submitTeamBid() {
+  const team = teamOrder[currentTeamIndex];
+  const input = document.getElementById("team-bid");
+  const bid = parseInt(input.value);
+  const player = players[currentIndex];
+  const minBid = player.ranking <= 25 ? 15000 : 10000;
+
+  if (!isNaN(bid) && bid >= minBid && bid <= teams[team].budget) {
+    currentBids[team] = bid;
+  }
+
+  currentTeamIndex++;
+  askNextTeamBid();
+}
+
+function finalizeBids() {
+  const player = players[currentIndex];
+  const minBid = player.ranking <= 25 ? 15000 : 10000;
+  let resultText = "";
+
+  if (Object.keys(currentBids).length) {
+    const winner = Object.entries(currentBids).sort((a, b) => b[1] - a[1])[0][0];
+    const amount = currentBids[winner];
+    teams[winner].players.push(player);
+    teams[winner].budget -= amount;
+    resultText = `✅ ${winner} wins ${player.name} for ₹${amount}`;
+  } else {
+    resultText = `❌ No valid bids for ${player.name}. Player unsold.`;
+  }
+
+  document.getElementById("bidding-area").innerHTML = `<p>${resultText}</p>`;
+  document.getElementById("bid-control").classList.add("hidden");
+  currentIndex++;
+  setTimeout(nextPlayer, 2000);
+}
+
+function showResults() {
+  document.getElementById("game").style.display = "none";
+  document.getElementById("result").style.display = "block";
+
+  const resDiv = document.getElementById("final-results");
+  resDiv.innerHTML = "";
+
+  for (const team in teams) {
+    const t = teams[team];
+    resDiv.innerHTML += 
+      `<div class="summary-box">
+        <h3>🏏 ${team}</h3>
+        <p>💰 Remaining Budget: ₹${t.budget}</p>
+        <p>👥 Players Bought (${t.players.length}):</p>
+        <ul>${t.players.map(p => `<li><img src="${p.image}" style="width:25px;height:25px;border-radius:4px;vertical-align:middle;object-fit:cover;"> ${p.name} (${p.nation}, Rank ${p.ranking})</li>`).join("")}</ul>
+      </div>`
+    ;
+  }
+}
+</script>
+</body>
+</html>
+
